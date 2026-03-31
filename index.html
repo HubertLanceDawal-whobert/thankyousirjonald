@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thank You, Sir Jonald</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Fira+Code:wght@300;400;500;600&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0e0f;
+      --bg2: #0d1214;
+      --bg3: #111618;
+      --panel: #141a1c;
+      --border: #1e2a2d;
+      --green: #00ff88;
+      --green-dim: #00cc6a;
+      --green-faint: rgba(0, 255, 136, 0.08);
+      --blue: #00d4ff;
+      --blue-dim: #00a8cc;
+      --blue-faint: rgba(0, 212, 255, 0.08);
+      --amber: #ffb700;
+      --red: #ff4466;
+      --text: #c8d8dc;
+      --text-dim: #6a8a90;
+      --text-faint: #3a5055;
+      --glow-green: 0 0 20px rgba(0, 255, 136, 0.4), 0 0 40px rgba(0, 255, 136, 0.15);
+      --glow-blue: 0 0 20px rgba(0, 212, 255, 0.4), 0 0 40px rgba(0, 212, 255, 0.15);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+      cursor: default;
+    }
+
+    /* Scanline overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(0deg,
+          transparent,
+          transparent 2px,
+          rgba(0, 0, 0, 0.03) 2px,
+          rgba(0, 0, 0, 0.03) 4px);
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* Ambient glow blobs */
+    .ambient {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.12;
+    }
+
+    .ambient-1 {
+      width: 600px;
+      height: 600px;
+      background: var(--green);
+      top: -200px;
+      right: -200px;
+    }
+
+    .ambient-2 {
+      width: 500px;
+      height: 500px;
+      background: var(--blue);
+      bottom: -150px;
+      left: -150px;
+    }
+
+    .ambient-3 {
+      width: 300px;
+      height: 300px;
+      background: var(--blue);
+      top: 40%;
+      left: 40%;
+      opacity: 0.05;
+    }
+
+    /* ---- SCREEN 1 ---- */
+    #screen1 {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 16px 60px;
+    }
+
+    /* Window chrome */
+    .editor-window {
+      width: 100%;
+      max-width: 860px;
+      margin-top: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      box-shadow: 0 0 0 1px rgba(0, 255, 136, 0.05),
+        0 40px 80px rgba(0, 0, 0, 0.7),
+        0 0 80px rgba(0, 212, 255, 0.04);
+      background: var(--panel);
+    }
+
+    .titlebar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: #0f1517;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .dots {
+      display: flex;
+      gap: 7px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+
+    .dot-red {
+      background: #ff5f57;
+    }
+
+    .dot-yellow {
+      background: #febc2e;
+    }
+
+    .dot-green {
+      background: #28c840;
+    }
+
+    .tab {
+      margin-left: 12px;
+      font-size: 11px;
+      color: var(--text-dim);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      padding: 5px 16px;
+      border-radius: 6px 6px 0 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab-icon {
+      color: var(--green);
+      font-size: 10px;
+    }
+
+    .tab-name {
+      color: var(--text);
+    }
+
+    .breadcrumb {
+      font-size: 10px;
+      color: var(--text-faint);
+      margin-left: auto;
+      letter-spacing: 0.05em;
+    }
+
+    /* Line numbers + code area */
+    .code-body {
+      display: flex;
+      min-height: 420px;
+      position: relative;
+    }
+
+    .line-nums {
+      width: 52px;
+      flex-shrink: 0;
+      padding: 20px 0;
+      text-align: right;
+      font-size: 12px;
+      line-height: 1.75;
+      color: var(--text-faint);
+      background: rgba(0, 0, 0, 0.15);
+      border-right: 1px solid var(--border);
+      user-select: none;
+    }
+
+    .line-nums span {
+      display: block;
+      padding-right: 14px;
+    }
+
+    .code-content {
+      flex: 1;
+      padding: 20px 24px;
+      font-size: 13.5px;
+      line-height: 1.75;
+      white-space: pre-wrap;
+      word-break: break-word;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Syntax highlight tokens */
+    .kw {
+      color: #c678dd;
+    }
+
+    .fn {
+      color: var(--blue);
+    }
+
+    .str {
+      color: var(--green);
+    }
+
+    .op {
+      color: var(--text-dim);
+    }
+
+    .cm {
+      color: #5a7080;
+      font-style: italic;
+    }
+
+    .hi {
+      color: var(--amber);
+    }
+
+    .nm {
+      color: #e5c07b;
+    }
+
+    /* Cursor blink */
+    .cursor {
+      display: inline-block;
+      width: 9px;
+      height: 16px;
+      background: var(--green);
+      vertical-align: middle;
+      margin-left: 1px;
+      box-shadow: var(--glow-green);
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink {
+      50% {
+        opacity: 0;
+      }
+    }
+
+    /* Statusbar */
+    .statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 16px;
+      background: var(--green);
+      font-size: 10.5px;
+      color: #001a0a;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .statusbar-right {
+      display: flex;
+      gap: 20px;
+    }
+
+    /* Run button */
+    .run-btn-wrap {
+      margin-top: 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .run-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--bg);
+      background: var(--green);
+      border: none;
+      padding: 14px 40px;
+      border-radius: 6px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--glow-green);
+      transition: all 0.2s;
+    }
+
+    .run-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.15), transparent);
+      pointer-events: none;
+    }
+
+    .run-btn:hover {
+      background: #00ffaa;
+      box-shadow: 0 0 30px rgba(0, 255, 136, 0.7), 0 0 60px rgba(0, 255, 136, 0.3);
+      transform: translateY(-2px);
+    }
+
+    .run-btn:active {
+      transform: translateY(0);
+    }
+
+    .run-btn.loading {
+      pointer-events: none;
+      background: var(--green-dim);
+      animation: pulse 0.6s ease infinite alternate;
+    }
+
+    @keyframes pulse {
+      to {
+        box-shadow: 0 0 40px rgba(0, 255, 136, 0.9);
+      }
+    }
+
+    .run-hint {
+      font-size: 11px;
+      color: var(--text-faint);
+      letter-spacing: 0.05em;
+    }
+
+    /* ---- TRANSITION TERMINAL ---- */
+    #terminal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 100;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+
+    #terminal-overlay.active {
+      display: flex;
+    }
+
+    .term-window {
+      width: 100%;
+      max-width: 680px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      box-shadow: 0 0 60px rgba(0, 255, 136, 0.08);
+    }
+
+    .term-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      background: #0f1517;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .term-title {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-left: 8px;
+      letter-spacing: 0.06em;
+    }
+
+    .term-body {
+      background: var(--bg2);
+      padding: 24px;
+      font-size: 13px;
+      min-height: 260px;
+      line-height: 1.8;
+    }
+
+    .term-line {
+      color: var(--green);
+    }
+
+    .term-line.blue {
+      color: var(--blue);
+    }
+
+    .term-line.dim {
+      color: var(--text-dim);
+    }
+
+    .term-line.amber {
+      color: var(--amber);
+    }
+
+    /* ---- SCREEN 2 ---- */
+    #screen2 {
+      display: none;
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      padding: 40px 16px 80px;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #screen2.active {
+      display: flex;
+    }
+
+    .s2-header {
+      text-align: center;
+      margin-bottom: 40px;
+      animation: fadeInDown 0.6s ease;
+    }
+
+    @keyframes fadeInDown {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .s2-title {
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--green);
+      margin-bottom: 8px;
+    }
+
+    .s2-subtitle {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: 0.02em;
+    }
+
+    .s2-subtitle span {
+      color: var(--green);
+    }
+
+    /* Output panel */
+    .output-panel {
+      width: 100%;
+      max-width: 800px;
+    }
+
+    .out-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      background: #0f1517;
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 10px 10px 0 0;
+      font-size: 11px;
+      color: var(--text-dim);
+      letter-spacing: 0.06em;
+    }
+
+    .out-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: var(--glow-green);
+      animation: blink 2s ease infinite;
+    }
+
+    .out-body {
+      border: 1px solid var(--border);
+      border-top: none;
+      background: var(--panel);
+      border-radius: 0 0 10px 10px;
+      overflow: hidden;
+    }
+
+    /* Student message cards */
+    .msg-card {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      opacity: 0;
+      transform: translateX(-16px);
+      transition: all 0.5s ease;
+      position: relative;
+    }
+
+    .msg-card.visible {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .msg-card:last-child {
+      border-bottom: none;
+    }
+
+    .msg-card:hover {
+      background: rgba(0, 255, 136, 0.03);
+    }
+
+    .msg-card::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--green);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .msg-card:hover::before {
+      opacity: 1;
+    }
+
+    .msg-index {
+      font-size: 11px;
+      color: var(--text-faint);
+      min-width: 28px;
+      padding-top: 2px;
+      user-select: none;
+    }
+
+    .msg-content {
+      flex: 1;
+    }
+
+    .msg-comment {
+      font-size: 13.5px;
+      color: #5a7a82;
+      font-style: italic;
+      line-height: 1.6;
+    }
+
+    .msg-comment .cm-slash {
+      color: #3a5058;
+    }
+
+    .msg-meta {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .msg-badge {
+      font-size: 10px;
+      padding: 2px 10px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      color: var(--text-faint);
+      letter-spacing: 0.06em;
+    }
+
+    .msg-badge.online::before {
+      content: '● ';
+      color: var(--green);
+      font-size: 8px;
+    }
+
+    /* Final system message */
+    .final-msg {
+      width: 100%;
+      max-width: 800px;
+      margin-top: 20px;
+      padding: 22px 28px;
+      background: linear-gradient(135deg, rgba(0, 255, 136, 0.06), rgba(0, 212, 255, 0.04));
+      border: 1px solid rgba(0, 255, 136, 0.2);
+      border-radius: 10px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 0.7s ease;
+      box-shadow: 0 0 40px rgba(0, 255, 136, 0.05);
+    }
+
+    .final-msg.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .final-prompt {
+      color: var(--green);
+      font-size: 16px;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .final-text {
+      font-size: 14px;
+      color: var(--text);
+      line-height: 1.7;
+    }
+
+    .final-text .hi {
+      color: var(--green);
+      font-weight: 600;
+    }
+
+    /* Footer restart */
+    .footer {
+      margin-top: 48px;
+      text-align: center;
+      opacity: 0;
+      transition: opacity 0.7s ease 0.5s;
+    }
+
+    .footer.visible {
+      opacity: 1;
+    }
+
+    .restart-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--text-dim);
+      background: transparent;
+      border: 1px solid var(--border);
+      padding: 10px 28px;
+      border-radius: 6px;
+      cursor: pointer;
+      letter-spacing: 0.07em;
+      transition: all 0.2s;
+    }
+
+    .restart-btn:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+      box-shadow: 0 0 20px rgba(0, 212, 255, 0.15);
+    }
+
+    .footer-note {
+      margin-top: 16px;
+      font-size: 10.5px;
+      color: var(--text-faint);
+      letter-spacing: 0.06em;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px;
+    }
+
+    /* Particle canvas */
+    #particles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.4;
+    }
+  </style>
+</head>
+
+<body>
+
+  <canvas id="particles"></canvas>
+  <div class="ambient ambient-1"></div>
+  <div class="ambient ambient-2"></div>
+  <div class="ambient ambient-3"></div>
+
+  <!-- ======== SCREEN 1 ======== -->
+  <div id="screen1">
+    <div class="editor-window">
+      <!-- Title bar -->
+      <div class="titlebar">
+        <div class="dots">
+          <div class="dot dot-red"></div>
+          <div class="dot dot-yellow"></div>
+          <div class="dot dot-green"></div>
+        </div>
+        <div class="tab">
+          <span class="tab-icon">▶</span>
+          <span class="tab-name">thankyou.js</span>
+        </div>
+        <div class="breadcrumb">students / messages / thankyou.js</div>
+      </div>
+
+      <!-- Code body -->
+      <div class="code-body">
+        <div class="line-nums" id="lineNums">
+          <span>1</span>
+        </div>
+        <div class="code-content" id="codeContent"></div>
+      </div>
+
+      <!-- Status bar -->
+      <div class="statusbar">
+        <span>⎇ main &nbsp;|&nbsp; ✓ saved</span>
+        <div class="statusbar-right">
+          <span>JavaScript</span>
+          <span>UTF-8</span>
+          <span>Ln 1, Col 1</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Run button -->
+    <div class="run-btn-wrap">
+      <button class="run-btn" id="runBtn" style="display:none;" onclick="runMessages()">
+        ▶ &nbsp; Run Messages
+      </button>
+      <div class="run-hint" id="runHint" style="display:none;">// Click to execute student messages</div>
+    </div>
+  </div>
+
+  <!-- ======== TERMINAL OVERLAY ======== -->
+  <div id="terminal-overlay">
+    <div class="term-window">
+      <div class="term-bar">
+        <div class="dots">
+          <div class="dot dot-red"></div>
+          <div class="dot dot-yellow"></div>
+          <div class="dot dot-green"></div>
+        </div>
+        <span class="term-title">TERMINAL &nbsp;—&nbsp; bash</span>
+      </div>
+      <div class="term-body" id="termBody"></div>
+    </div>
+  </div>
+
+  <div id="screen2">
+    <div class="s2-header">
+      <div class="s2-title">// stdout — student_messages.log</div>
+      <div class="s2-subtitle">Messages from <span>Your Students</span></div>
+    </div>
+
+    <div class="output-panel">
+      <div class="out-header">
+        <div class="out-dot"></div>
+        OUTPUT &nbsp;—&nbsp; student_messages.log
+      </div>
+      <div class="out-body" id="msgContainer"></div>
+    </div>
+
+    <div class="final-msg" id="finalMsg">
+      <div class="final-prompt">&gt;</div>
+      <div class="final-text">
+        <span style="color:var(--blue-dim)">Student Message: </span>
+        Salamat, <span class="hi">Sir Jonald</span>, sa pagtulong sa amin matuto at magkaroon ng
+        <span class="hi">tiwala sa sarili namin</span>.
+      </div>
+    </div>
+
+    <div class="footer" id="footer">
+      <button class="restart-btn" onclick="restart()">↺ &nbsp; Restart</button>
+      <div class="footer-note">// end of file &nbsp;·&nbsp; with ♡ from your students</div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('particles');
+    const ctx = canvas.getContext('2d');
+    let W, H, particles = [];
+
+    function resizeCanvas() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const CHARS = '01{}();=><//let const fn return import export'.split('');
+
+    class Particle {
+      constructor() { this.reset(); }
+      reset() {
+        this.x = Math.random() * W;
+        this.y = Math.random() * H + H;
+        this.speed = 0.3 + Math.random() * 0.5;
+        this.char = CHARS[Math.floor(Math.random() * CHARS.length)];
+        this.opacity = 0.05 + Math.random() * 0.15;
+        this.size = 10 + Math.random() * 4;
+        this.color = Math.random() > 0.5 ? '#00ff88' : '#00d4ff';
+      }
+      update() {
+        this.y -= this.speed;
+        if (this.y < -20) this.reset();
+      }
+      draw() {
+        ctx.font = `${this.size}px 'JetBrains Mono', monospace`;
+        ctx.fillStyle = this.color;
+        ctx.globalAlpha = this.opacity;
+        ctx.fillText(this.char, this.x, this.y);
+      }
+    }
+
+    for (let i = 0; i < 60; i++) {
+      const p = new Particle();
+      p.y = Math.random() * H;
+      particles.push(p);
+    }
+
+    function animParticles() {
+      ctx.clearRect(0, 0, W, H);
+      particles.forEach(p => { p.update(); p.draw(); });
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(animParticles);
+    }
+    animParticles();
+
+
+    const fullText = `// thankyou.js — To Sir Jonald
+// ─────────────────────────────────────────
+
+const message = \`
+Dear Sir Jonald,
+
+Salamat po sa lahat ng tinuro ninyo sa amin
+sa coding. Sa totoo lang po, noong una sobrang
+nahirapan talaga kami at minsan parang gusto na
+naming sumuko. Pero dahil po sa inyo, kahit
+nahihirapan kami, natuto kaming mag-try ulit
+hanggang sa maintindihan namin.
+
+Sa tuwing nagkakamali kami, hindi niyo po kami
+pinapagalitan agad, kundi tinutulungan niyo kami
+kung paano ayusin at intindihin yung mali. Malaking
+bagay po yun para sa amin kasi mas naging confident
+kami mag-code kahit may errors.
+
+Dahil po sa inyo, hindi na po kami ganun katakot
+sa coding. Kahit mahirap, alam na po namin na kaya
+namin basta mag-effort at magtiyaga.
+
+Sir, salamat po hindi lang sa pagtuturo ng coding,
+kundi pati sa pagiging patient at pag-intindi sa amin
+kahit minsan makulit o mabagal kami.
+
+Maraming salamat po talaga sa lahat.
+
+— Hubert Lance Dawal
+\`;
+
+console.log(message);`;
+
+    const codeEl = document.getElementById('codeContent');
+    const lineNumsEl = document.getElementById('lineNums');
+    let charIndex = 0;
+    let lineCount = 1;
+    const typingSpeed = 18; // ms per char
+    const runBtn = document.getElementById('runBtn');
+    const runHint = document.getElementById('runHint');
+
+    function updateLineNums(lines) {
+      lineNumsEl.innerHTML = Array.from({ length: lines }, (_, i) =>
+        `<span>${i + 1}</span>`).join('');
+    }
+
+    function typeChar() {
+      if (charIndex >= fullText.length) {
+        // Done typing — show button
+        runBtn.style.display = 'inline-block';
+        runHint.style.display = 'block';
+        // Remove cursor after a beat
+        const cur = codeEl.querySelector('.cursor');
+        if (cur) cur.style.animation = 'blink 1s step-end infinite';
+        return;
+      }
+
+      const ch = fullText[charIndex];
+      charIndex++;
+
+      // Remove old cursor
+      const oldCursor = codeEl.querySelector('.cursor');
+      if (oldCursor) oldCursor.remove();
+
+      if (ch === '\n') lineCount++;
+
+      // Re-render the text with syntax highlighting up to current point
+      const currentText = fullText.substring(0, charIndex);
+      codeEl.innerHTML = syntaxHighlight(currentText) + '<span class="cursor"></span>';
+      updateLineNums(lineCount);
+
+      // Vary speed for realism
+      let delay = typingSpeed;
+      if (ch === '\n') delay = 60;
+      else if (ch === '.' || ch === ',') delay = 50;
+      else if (ch === ' ') delay = 10;
+
+      setTimeout(typeChar, delay);
+    }
+
+    function syntaxHighlight(code) {
+      return code
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/(\/\/[^\n]*)/g, '<span class="cm">$1</span>')
+        .replace(/\b(const|let|var|function|return|import|export|console|log)\b/g, '<span class="kw">$1</span>')
+        .replace(/(`[^`]*`)/gs, '<span class="str">$1</span>');
+    }
+
+    // Start typing after a short delay
+    setTimeout(typeChar, 800);
+
+    const termLines = [
+      { text: '$ node thankyou.js', cls: 'term-line', delay: 0 },
+      { text: '', cls: 'term-line dim', delay: 300 },
+      { text: '[INFO] Initializing message compiler...', cls: 'term-line dim', delay: 600 },
+      { text: '[LOAD] Reading student_messages.log... ████████ 100%', cls: 'term-line blue', delay: 1000 },
+      { text: '[OK]   Found 4 student message(s)', cls: 'term-line', delay: 1500 },
+      { text: '[RUN]  Decrypting gratitude.enc...', cls: 'term-line dim', delay: 1900 },
+      { text: '[OK]   Decryption complete ✓', cls: 'term-line', delay: 2400 },
+      { text: '[BUILD] Compiling heartfelt_messages.bundle.js...', cls: 'term-line blue', delay: 2800 },
+      { text: '       ✓ 4 messages bundled successfully', cls: 'term-line', delay: 3300 },
+      { text: '', cls: 'term-line dim', delay: 3600 },
+      { text: '[DONE] Executing output... Redirecting to screen...', cls: 'term-line amber', delay: 3900 },
+    ];
+
+    function runMessages() {
+      const btn = document.getElementById('runBtn');
+      btn.classList.add('loading');
+      btn.textContent = '⟳  Running...';
+
+      const overlay = document.getElementById('terminal-overlay');
+      overlay.classList.add('active');
+      const body = document.getElementById('termBody');
+      body.innerHTML = '';
+
+      termLines.forEach(({ text, cls, delay }) => {
+        setTimeout(() => {
+          const line = document.createElement('div');
+          line.className = cls;
+          line.textContent = text;
+          body.appendChild(line);
+          body.scrollTop = body.scrollHeight;
+        }, delay);
+      });
+
+      setTimeout(() => {
+        overlay.classList.remove('active');
+        document.getElementById('screen1').style.display = 'none';
+        showScreen2();
+      }, 5000);
+    }
+
+
+    const studentMessages = [
+      {
+        index: '01',
+        comment: '// Sir, salamat po kahit nahihirapan kami, tinutulungan niyo pa rin kami intindihin',
+        author: 'Kyle',
+      },
+      {
+        index: '02',
+        comment: '// Dahil po sa inyo, hindi na ako agad sumusuko pag may error',
+        author: 'Justine Rey',
+      },
+      {
+        index: '03',
+        comment: '// Salamat po sa haba ng pasensya niyo sa amin',
+        author: 'Jared',
+      },
+      {
+        index: '04',
+        comment: '// Malaking tulong po lahat ng tinuro niyo, hindi ko po makakalimutan',
+        author: 'Hubert',
+      },
+    ];
+
+    function showScreen2() {
+      const s2 = document.getElementById('screen2');
+      s2.classList.add('active');
+
+      const container = document.getElementById('msgContainer');
+      container.innerHTML = '';
+
+      studentMessages.forEach((msg, i) => {
+        const card = document.createElement('div');
+        card.className = 'msg-card';
+        card.innerHTML = `
+      <div class="msg-index">${msg.index}</div>
+      <div class="msg-content">
+        <div class="msg-comment">
+          <span class="cm-slash">//</span>${msg.comment.replace('//', '')}
+        </div>
+        <div class="msg-meta">
+          <span class="msg-badge online">${msg.author}</span>
+        </div>
+      </div>
+    `;
+        container.appendChild(card);
+
+        setTimeout(() => card.classList.add('visible'), i * 300 + 400);
+      });
+
+      // Final message
+      setTimeout(() => {
+        document.getElementById('finalMsg').classList.add('visible');
+      }, studentMessages.length * 300 + 900);
+
+      // Footer
+      setTimeout(() => {
+        document.getElementById('footer').classList.add('visible');
+      }, studentMessages.length * 300 + 1600);
+    }
+
+    function restart() {
+      location.reload();
+    }
+  </script>
+</body>
+
+</html>
